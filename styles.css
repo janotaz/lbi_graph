@@ -199,19 +199,6 @@ body {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-.legend-note {
-    margin-top: 15px;
-    padding: 10px;
-    background: #fff3cd;
-    border-left: 3px solid #FF3333;
-    border-radius: 4px;
-}
-
-.legend-note small {
-    color: #856404;
-    line-height: 1.4;
-}
-
 .title-color {
     background: #4A90E2;
 }
@@ -364,9 +351,9 @@ body {
 }
 
 .link.first-author-link {
-    stroke: #FF3333;
-    stroke-width: 3.5px;
-    stroke-opacity: 0.8;
+    stroke: #999;
+    stroke-width: 1.5px;
+    stroke-opacity: 0.3;
 }
 
 .link.highlighted {
@@ -392,6 +379,10 @@ body {
 
 .node.author circle {
     fill: #50C878;
+}
+
+.node.author.first-author circle {
+    fill: #FF6B6B;
 }
 
 .node.journal circle {
