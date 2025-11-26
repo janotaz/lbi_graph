@@ -340,7 +340,7 @@ class GraphVisualization {
 
         const nodesEnter = nodes.enter()
             .append('g')
-            .attr('class', d => `node ${d.type}`)
+            .attr('class', d => `node ${d.type} ${d.isFirstAuthor ? 'first-author' : ''}`)
             .call(this.drag());
 
         // Add circles to new nodes
