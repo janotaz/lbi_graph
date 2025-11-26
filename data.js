@@ -1378,13 +1378,15 @@ function processData(data) {
         'author',
         {
           name: author,
-          isFirstAuthor: isFirstAuthor || (nodeMap.get(`author-${author}`)?.isFirstAuthor || false)
+          firstAuthorPapers: []
         }
       );
 
-      // Update if this author is a first author
+      // Track which papers this author is first author on
       if (isFirstAuthor) {
-        authorNode.isFirstAuthor = true;
+        if (!authorNode.firstAuthorPapers.includes(paper.PMID)) {
+          authorNode.firstAuthorPapers.push(paper.PMID);
+        }
       }
 
       // Link paper to author
