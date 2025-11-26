@@ -180,6 +180,18 @@ class GraphVisualization {
         this.updateGraph();
     }
 
+    isFirstAuthorInVisiblePapers(node) {
+        if (node.type !== 'author') return false;
+        if (!node.firstAuthorPapers || node.firstAuthorPapers.length === 0) return false;
+
+        // Check if any of the visible paper nodes match this author's first author papers
+        const visiblePaperPMIDs = this.filteredNodes
+            .filter(n => n.type === 'title')
+            .map(n => n.uniqueId.replace('paper-', ''));
+
+        return node.firstAuthorPapers.some(pmid => visiblePaperPMIDs.includes(pmid));
+    }
+
     filterData() {
         // Start with all papers
         let papers = rawData;
@@ -222,9 +234,17 @@ class GraphVisualization {
             // Check node type visibility
             if (node.type === 'title' && !this.filters.showTitles) return false;
             if (node.type === 'journal' && !this.filters.showJournals) return false;
+
+            // For authors, check if they should be shown based on their role in visible papers
             if (node.type === 'author') {
-                if (node.isFirstAuthor && !this.filters.showFirstAuthors) return false;
-                if (!node.isFirstAuthor && !this.filters.showAuthors) return false;
+                // Determine if this author is a first author on any papers in the current filter
+                const isFirstAuthorInContext = node.firstAuthorPapers &&
+                    node.firstAuthorPapers.some(pmid => filteredPMIDs.has(pmid));
+
+                // Show if they're a first author and showFirstAuthors is true
+                // OR if they're a regular author and showAuthors is true
+                if (isFirstAuthorInContext && !this.filters.showFirstAuthors) return false;
+                if (!isFirstAuthorInContext && !this.filters.showAuthors) return false;
             }
 
             // For title nodes, check if in filtered papers
@@ -340,7 +360,7 @@ class GraphVisualization {
 
         const nodesEnter = nodes.enter()
             .append('g')
-            .attr('class', d => `node ${d.type} ${d.isFirstAuthor ? 'first-author' : ''}`)
+            .attr('class', d => `node ${d.type} ${this.isFirstAuthorInVisiblePapers(d) ? 'first-author' : ''}`)
             .call(this.drag());
 
         // Add circles to new nodes
@@ -365,6 +385,9 @@ class GraphVisualization {
             });
 
         const allNodes = nodesEnter.merge(nodes);
+
+        // Update node classes for existing nodes
+        allNodes.attr('class', d => `node ${d.type} ${this.isFirstAuthorInVisiblePapers(d) ? 'first-author' : ''}`);
 
         // Update node interactions
         allNodes
