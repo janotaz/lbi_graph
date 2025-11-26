@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LBI Research Graph Visualization</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Left Panel -->
+    <div id="left-panel">
+        <div class="panel-header">
+            <h1>LBI Research Graph</h1>
+            <button id="mobile-toggle" class="mobile-toggle">☰</button>
+        </div>
+
+        <div class="panel-content">
+            <!-- Node Type Filters -->
+            <section class="filter-section">
+                <h2>Display Options</h2>
+                <div class="checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="show-titles" checked>
+                        <span class="checkbox-text">Titles</span>
+                        <span class="color-indicator title-color"></span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="show-authors" checked>
+                        <span class="checkbox-text">Authors</span>
+                        <span class="color-indicator author-color"></span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="show-first-authors" checked>
+                        <span class="checkbox-text">First Authors</span>
+                        <span class="color-indicator first-author-color"></span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="show-journals" checked>
+                        <span class="checkbox-text">Journals</span>
+                        <span class="color-indicator journal-color"></span>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Data Filters -->
+            <section class="filter-section">
+                <h2>Filters</h2>
+
+                <div class="filter-group">
+                    <label for="filter-year">Publication Year:</label>
+                    <select id="filter-year">
+                        <option value="">All Years</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-journal">Journal/Book:</label>
+                    <select id="filter-journal">
+                        <option value="">All Journals</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-first-author">First Author:</label>
+                    <select id="filter-first-author">
+                        <option value="">All Authors</option>
+                    </select>
+                </div>
+
+                <button id="reset-filters" class="reset-btn">Reset All Filters</button>
+            </section>
+
+            <!-- Info Box -->
+            <section class="info-section">
+                <h2>Node Information</h2>
+                <div id="info-box" class="info-box">
+                    <p class="info-placeholder">Click on a node to see details</p>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Graph Container -->
+    <div id="graph-container">
+        <svg id="graph-svg"></svg>
+        <div id="tooltip" class="tooltip"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
