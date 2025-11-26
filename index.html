@@ -15,6 +15,15 @@
         </div>
 
         <div class="panel-content">
+            <!-- Search Field -->
+            <section class="filter-section">
+                <h2>Search</h2>
+                <div class="search-container">
+                    <input type="text" id="search-input" placeholder="Search titles or authors..." autocomplete="off">
+                    <div id="search-suggestions" class="search-suggestions"></div>
+                </div>
+            </section>
+
             <!-- Node Type Filters -->
             <section class="filter-section">
                 <h2>Display Options</h2>
@@ -31,14 +40,17 @@
                     </label>
                     <label class="checkbox-label">
                         <input type="checkbox" id="show-first-authors" checked>
-                        <span class="checkbox-text">First Authors</span>
-                        <span class="color-indicator first-author-color"></span>
+                        <span class="checkbox-text">First Authors (lead)</span>
+                        <span class="color-indicator author-color"></span>
                     </label>
                     <label class="checkbox-label">
                         <input type="checkbox" id="show-journals" checked>
                         <span class="checkbox-text">Journals</span>
                         <span class="color-indicator journal-color"></span>
                     </label>
+                </div>
+                <div class="legend-note">
+                    <small><strong>Note:</strong> Thick red edges indicate first-author relationships</small>
                 </div>
             </section>
 
@@ -61,9 +73,16 @@
                 </div>
 
                 <div class="filter-group">
+                    <label for="filter-author">Author:</label>
+                    <select id="filter-author">
+                        <option value="">All Authors</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
                     <label for="filter-first-author">First Author:</label>
                     <select id="filter-first-author">
-                        <option value="">All Authors</option>
+                        <option value="">All First Authors</option>
                     </select>
                 </div>
 

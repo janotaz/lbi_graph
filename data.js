@@ -1406,7 +1406,15 @@ function extractFilterOptions(data) {
   const journals = [...new Set(data.map(d => d.Journal))].filter(j => j).sort();
   const firstAuthors = [...new Set(data.map(d => d.FirstAuthor?.trim().replace(/\.$/, '')))].filter(a => a).sort();
 
-  return { years, journals, firstAuthors };
+  // Extract all unique authors from the Authors column
+  const allAuthorsSet = new Set();
+  data.forEach(paper => {
+    const authors = parseAuthors(paper.Authors);
+    authors.forEach(author => allAuthorsSet.add(author));
+  });
+  const allAuthors = [...allAuthorsSet].sort();
+
+  return { years, journals, firstAuthors, allAuthors };
 }
 
 // Export processed data

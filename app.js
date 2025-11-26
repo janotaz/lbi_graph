@@ -19,8 +19,14 @@ class GraphVisualization {
             showJournals: true,
             year: '',
             journal: '',
-            firstAuthor: ''
+            author: '',
+            firstAuthor: '',
+            searchQuery: ''
         };
+
+        // Search state
+        this.searchResults = [];
+        this.selectedSuggestionIndex = -1;
 
         // Selected node
         this.selectedNode = null;
@@ -43,6 +49,12 @@ class GraphVisualization {
         const journalSelect = d3.select('#filter-journal');
         filterOptions.journals.forEach(journal => {
             journalSelect.append('option').attr('value', journal).text(journal);
+        });
+
+        // Populate author dropdown (all authors)
+        const allAuthorSelect = d3.select('#filter-author');
+        filterOptions.allAuthors.forEach(author => {
+            allAuthorSelect.append('option').attr('value', author).text(author);
         });
 
         // Populate first author dropdown
@@ -85,9 +97,39 @@ class GraphVisualization {
             this.updateGraph();
         });
 
+        d3.select('#filter-author').on('change', (e) => {
+            this.filters.author = e.target.value;
+            this.updateGraph();
+        });
+
         d3.select('#filter-first-author').on('change', (e) => {
             this.filters.firstAuthor = e.target.value;
             this.updateGraph();
+        });
+
+        // Search field listeners
+        const searchInput = d3.select('#search-input');
+        const searchSuggestions = d3.select('#search-suggestions');
+
+        searchInput.on('input', (e) => {
+            this.handleSearchInput(e.target.value);
+        });
+
+        searchInput.on('keydown', (e) => {
+            this.handleSearchKeydown(e);
+        });
+
+        searchInput.on('blur', () => {
+            // Delay hiding to allow click on suggestions
+            setTimeout(() => {
+                searchSuggestions.classed('visible', false);
+            }, 200);
+        });
+
+        searchInput.on('focus', (e) => {
+            if (e.target.value) {
+                this.handleSearchInput(e.target.value);
+            }
         });
 
         // Reset button
@@ -116,7 +158,9 @@ class GraphVisualization {
             showJournals: true,
             year: '',
             journal: '',
-            firstAuthor: ''
+            author: '',
+            firstAuthor: '',
+            searchQuery: ''
         };
 
         d3.select('#show-titles').property('checked', true);
@@ -125,7 +169,13 @@ class GraphVisualization {
         d3.select('#show-journals').property('checked', true);
         d3.select('#filter-year').property('value', '');
         d3.select('#filter-journal').property('value', '');
+        d3.select('#filter-author').property('value', '');
         d3.select('#filter-first-author').property('value', '');
+        d3.select('#search-input').property('value', '');
+        d3.select('#search-suggestions').classed('visible', false);
+
+        this.searchResults = [];
+        this.selectedSuggestionIndex = -1;
 
         this.updateGraph();
     }
@@ -143,8 +193,25 @@ class GraphVisualization {
             papers = papers.filter(p => p.Journal === this.filters.journal);
         }
 
+        if (this.filters.author) {
+            papers = papers.filter(p => {
+                const authors = p.Authors?.split(',').map(a => a.trim().replace(/\.$/, '')) || [];
+                return authors.includes(this.filters.author);
+            });
+        }
+
         if (this.filters.firstAuthor) {
             papers = papers.filter(p => p.FirstAuthor?.trim().replace(/\.$/, '') === this.filters.firstAuthor);
+        }
+
+        // Apply search filter
+        if (this.filters.searchQuery) {
+            const query = this.filters.searchQuery.toLowerCase();
+            papers = papers.filter(p => {
+                const titleMatch = p.Title?.toLowerCase().includes(query);
+                const authorsMatch = p.Authors?.toLowerCase().includes(query);
+                return titleMatch || authorsMatch;
+            });
         }
 
         // Get PMIDs of filtered papers
@@ -273,7 +340,7 @@ class GraphVisualization {
 
         const nodesEnter = nodes.enter()
             .append('g')
-            .attr('class', d => `node ${d.type} ${d.isFirstAuthor ? 'first-author' : ''}`)
+            .attr('class', d => `node ${d.type}`)
             .call(this.drag());
 
         // Add circles to new nodes
@@ -508,6 +575,148 @@ class GraphVisualization {
 
     hideTooltip() {
         this.tooltip.classed('visible', false);
+    }
+
+    handleSearchInput(query) {
+        this.filters.searchQuery = query;
+        const suggestions = d3.select('#search-suggestions');
+
+        if (!query || query.length < 2) {
+            suggestions.classed('visible', false);
+            this.searchResults = [];
+            this.updateGraph();
+            return;
+        }
+
+        // Search for matching titles and authors
+        const lowerQuery = query.toLowerCase();
+        this.searchResults = [];
+
+        // Search titles
+        rawData.forEach(paper => {
+            if (paper.Title.toLowerCase().includes(lowerQuery)) {
+                this.searchResults.push({
+                    type: 'title',
+                    text: paper.Title,
+                    data: paper
+                });
+            }
+        });
+
+        // Search authors (limit to avoid too many results)
+        const matchingAuthors = new Set();
+        rawData.forEach(paper => {
+            const authors = paper.Authors?.split(',').map(a => a.trim().replace(/\.$/, '')) || [];
+            authors.forEach(author => {
+                if (author.toLowerCase().includes(lowerQuery) && !matchingAuthors.has(author)) {
+                    matchingAuthors.add(author);
+                    this.searchResults.push({
+                        type: 'author',
+                        text: author,
+                        data: author
+                    });
+                }
+            });
+        });
+
+        // Limit results
+        this.searchResults = this.searchResults.slice(0, 10);
+
+        // Display suggestions
+        this.renderSearchSuggestions(query);
+        this.updateGraph();
+    }
+
+    renderSearchSuggestions(query) {
+        const suggestions = d3.select('#search-suggestions');
+        suggestions.html('');
+
+        if (this.searchResults.length === 0) {
+            suggestions.html('<div class="search-suggestion-item">No results found</div>');
+            suggestions.classed('visible', true);
+            return;
+        }
+
+        this.searchResults.forEach((result, index) => {
+            const item = suggestions.append('div')
+                .attr('class', `search-suggestion-item ${index === this.selectedSuggestionIndex ? 'selected' : ''}`)
+                .on('click', () => {
+                    this.selectSearchResult(result);
+                });
+
+            const badge = item.append('span')
+                .attr('class', `suggestion-type ${result.type}`)
+                .text(result.type === 'title' ? 'Paper' : 'Author');
+
+            const text = item.append('span')
+                .attr('class', 'suggestion-text');
+
+            // Highlight matching text
+            const highlightedText = this.highlightText(result.text, query);
+            text.html(highlightedText);
+        });
+
+        suggestions.classed('visible', true);
+        this.selectedSuggestionIndex = -1;
+    }
+
+    highlightText(text, query) {
+        const regex = new RegExp(`(${query})`, 'gi');
+        return text.replace(regex, '<span class="highlight">$1</span>');
+    }
+
+    handleSearchKeydown(event) {
+        const suggestions = d3.select('#search-suggestions');
+        if (!suggestions.classed('visible') || this.searchResults.length === 0) return;
+
+        switch (event.key) {
+            case 'ArrowDown':
+                event.preventDefault();
+                this.selectedSuggestionIndex = Math.min(
+                    this.selectedSuggestionIndex + 1,
+                    this.searchResults.length - 1
+                );
+                this.renderSearchSuggestions(this.filters.searchQuery);
+                break;
+
+            case 'ArrowUp':
+                event.preventDefault();
+                this.selectedSuggestionIndex = Math.max(this.selectedSuggestionIndex - 1, -1);
+                this.renderSearchSuggestions(this.filters.searchQuery);
+                break;
+
+            case 'Enter':
+                event.preventDefault();
+                if (this.selectedSuggestionIndex >= 0) {
+                    this.selectSearchResult(this.searchResults[this.selectedSuggestionIndex]);
+                }
+                break;
+
+            case 'Escape':
+                event.preventDefault();
+                suggestions.classed('visible', false);
+                break;
+        }
+    }
+
+    selectSearchResult(result) {
+        const searchInput = d3.select('#search-input');
+        const suggestions = d3.select('#search-suggestions');
+
+        if (result.type === 'title') {
+            // Set search query to filter by this title
+            this.filters.searchQuery = result.data.Title;
+            searchInput.property('value', result.data.Title);
+        } else if (result.type === 'author') {
+            // Set author filter
+            this.filters.author = result.data;
+            d3.select('#filter-author').property('value', result.data);
+            this.filters.searchQuery = '';
+            searchInput.property('value', '');
+        }
+
+        suggestions.classed('visible', false);
+        this.updateGraph();
     }
 }
 
