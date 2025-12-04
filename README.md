@@ -11,11 +11,11 @@ An interactive graph visualization application for exploring research publicatio
 - **Zoom and pan**: Use mouse wheel to zoom, click and drag background to pan
 
 ### Node Types
-The graph displays four types of nodes, each with distinct colors:
-- 🔵 **Titles** (Blue): Research paper titles
-- 🟢 **Co-Authors** (Green): Individual authors from publications
-- 🔴 **Primary Authors** (Red): Authors who are primary/first authors on papers
-- 🟠 **Journals** (Orange): Journals and books where papers are published
+The graph displays four types of nodes, each with distinct colors and shapes:
+- 🔵 **Titles** (Blue Rectangles): Research paper titles displayed in rectangular nodes with full text visible
+- 🟢 **Co-Authors** (Green Circles): Individual authors from publications
+- 🔴 **Primary Authors** (Red Circles): Authors who are primary/first authors on papers
+- 🟠 **Journals** (Orange Circles): Journals and books where papers are published
 
 ### Filtering & Display Options
 
@@ -36,9 +36,6 @@ Filter the graph by specific criteria:
 Multiple filters can be active simultaneously, progressively narrowing down the displayed data.
 
 ### Node Interactions
-
-#### Hover
-- Hover over any **Title** node to see the full paper title in a tooltip
 
 #### Click
 - Click any node to:
@@ -95,17 +92,18 @@ lbi_graph/
 
 ### Graph Algorithm
 - Uses D3's force simulation with the following forces:
-  - **Link force**: Maintains connections between nodes (50px for first authors, 80px for others)
-  - **Charge force**: Repels nodes from each other (strength: -300)
+  - **Link force**: Maintains connections between nodes (50px for primary authors, 80px for others)
+  - **Charge force**: Repels nodes from each other (strength: -600)
   - **Center force**: Keeps the graph centered in the viewport
-  - **Collision force**: Prevents node overlap (varying radius by node type)
+  - **Collision force**: Prevents node overlap (110px for title rectangles, varying for circles, full strength enforcement)
 
 ### Data Structure
 The CSV data is processed into a graph with:
-- **Nodes**: Each unique title, author, and journal becomes a node
+- **Nodes**: Each unique title (rectangle), author (circle), and journal (circle) becomes a node
 - **Edges**: Connections between papers and their authors/journals
 - **Node IDs**: Unique identifiers for each node
-- **Link types**: Regular author links and first-author links (styled differently)
+- **Link types**: Regular author links and primary-author links (styled differently)
+- **Title Display**: Paper titles are wrapped and cropped to fit inside 200x40px rectangles
 
 ## Browser Compatibility
 - Chrome/Edge (v90+)
@@ -122,9 +120,9 @@ The visualization is based on research publications from the Ludwig Boltzmann In
 
 ## Future Enhancements
 Potential improvements could include:
-- Search functionality for finding specific papers or authors
 - Export graph as image (PNG/SVG)
 - Timeline view showing publications over time
 - Clustering by research topic or journal
 - Statistical summaries and analytics
 - Citation network integration
+- Adjustable rectangle sizes based on user preference

@@ -302,14 +302,14 @@ class GraphVisualization {
                 // Shorter distance for first author links
                 return d.isFirstAuthor ? 50 : 80;
             }))
-            .force('charge', d3.forceManyBody().strength(-300))
+            .force('charge', d3.forceManyBody().strength(-600))
             .force('center', d3.forceCenter(this.width / 2, this.height / 2))
             .force('collision', d3.forceCollide().radius(d => {
-                // Different sizes for different node types
-                if (d.type === 'title') return 25;
+                // Different sizes for different node types (rectangles are 200x40)
+                if (d.type === 'title') return 110;
                 if (d.type === 'journal') return 20;
                 return 15;
-            }));
+            }).strength(1));
 
         // Zoom behavior
         const zoom = d3.zoom()
@@ -366,26 +366,86 @@ class GraphVisualization {
             .attr('class', d => `node ${d.type} ${this.isFirstAuthorInVisiblePapers(d) ? 'first-author' : ''}`)
             .call(this.drag());
 
-        // Add circles to new nodes
-        nodesEnter.append('circle')
-            .attr('r', d => {
-                if (d.type === 'title') return 20;
-                if (d.type === 'journal') return 15;
-                return 12;
-            });
+        // Add shapes to new nodes - rectangles for titles, circles for others
+        nodesEnter.each(function(d) {
+            const node = d3.select(this);
+            if (d.type === 'title') {
+                // Add rectangle for title nodes
+                node.append('rect')
+                    .attr('width', 200)
+                    .attr('height', 40)
+                    .attr('x', -100)
+                    .attr('y', -20)
+                    .attr('rx', 5)
+                    .attr('ry', 5);
+            } else {
+                // Add circle for other nodes
+                node.append('circle')
+                    .attr('r', d.type === 'journal' ? 15 : 12);
+            }
+        });
 
         // Add labels to new nodes
-        nodesEnter.append('text')
-            .attr('class', 'node-label')
-            .attr('dy', d => {
-                if (d.type === 'title') return 28;
-                if (d.type === 'journal') return 23;
-                return 20;
-            })
-            .text(d => {
-                if (d.type === 'title') return d.shortLabel;
-                return d.label;
-            });
+        nodesEnter.each(function(d) {
+            const node = d3.select(this);
+            if (d.type === 'title') {
+                // Add wrapped text inside rectangle for titles
+                const text = node.append('text')
+                    .attr('class', 'node-label title-label')
+                    .attr('text-anchor', 'middle')
+                    .attr('y', 0);
+
+                // Wrap text into multiple lines
+                const words = d.label.split(/\s+/);
+                let line = [];
+                let lineNumber = 0;
+                const lineHeight = 13;
+                const maxWidth = 185;
+                const maxLines = 2;
+                let truncated = false;
+
+                let tspan = text.append('tspan')
+                    .attr('x', 0)
+                    .attr('dy', 0);
+
+                for (let i = 0; i < words.length; i++) {
+                    if (truncated) break;
+
+                    const word = words[i];
+                    line.push(word);
+                    tspan.text(line.join(' '));
+
+                    if (tspan.node().getComputedTextLength() > maxWidth) {
+                        line.pop();
+                        tspan.text(line.join(' '));
+
+                        if (lineNumber < maxLines - 1) {
+                            line = [word];
+                            lineNumber++;
+                            tspan = text.append('tspan')
+                                .attr('x', 0)
+                                .attr('dy', lineHeight)
+                                .text(word);
+                        } else {
+                            // Truncate if too many lines
+                            tspan.text(line.join(' ') + '...');
+                            truncated = true;
+                        }
+                    }
+                }
+
+                // Center the text block vertically
+                const totalHeight = (lineNumber + 1) * lineHeight;
+                text.attr('y', -totalHeight / 2 + lineHeight / 2);
+            } else {
+                // Add text below for other nodes
+                node.append('text')
+                    .attr('class', 'node-label')
+                    .attr('dy', d.type === 'journal' ? 23 : 20)
+                    .attr('text-anchor', 'middle')
+                    .text(d.label);
+            }
+        });
 
         const allNodes = nodesEnter.merge(nodes);
 
@@ -615,13 +675,8 @@ class GraphVisualization {
     }
 
     handleNodeHover(event, node) {
-        if (node.type === 'title') {
-            this.tooltip
-                .style('left', (event.pageX + 10) + 'px')
-                .style('top', (event.pageY - 10) + 'px')
-                .html(node.label)
-                .classed('visible', true);
-        }
+        // Tooltip removed for title nodes since full text is now visible in rectangles
+        // Could add tooltips for other node types if needed in the future
     }
 
     hideTooltip() {
