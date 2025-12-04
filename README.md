@@ -12,7 +12,7 @@ An interactive graph visualization application for exploring research publicatio
 
 ### Node Types
 The graph displays four types of nodes, each with distinct colors and shapes:
-- 🔵 **Titles** (Blue Rectangles): Research paper titles displayed in rectangular nodes with full text visible
+- 🔵 **Journal Articles** (Blue Rectangles): Research paper titles displayed in rectangular nodes with text visible
 - 🟢 **Co-Authors** (Green Circles): Individual authors from publications
 - 🔴 **Primary Authors** (Red Circles): Authors who are primary/first authors on papers
 - 🟠 **Journals** (Orange Circles): Journals and books where papers are published
@@ -21,7 +21,7 @@ The graph displays four types of nodes, each with distinct colors and shapes:
 
 #### Display Checkboxes (Left Panel)
 Control which node types are visible:
-- ☑️ **Titles**: Show/hide paper nodes
+- ☑️ **Journal Articles**: Show/hide paper nodes
 - ☑️ **Co-Authors**: Show/hide co-author nodes
 - ☑️ **Primary Authors**: Show/hide primary author highlighting
 - ☑️ **Journals**: Show/hide journal nodes
