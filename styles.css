@@ -411,6 +411,18 @@ body {
     filter: drop-shadow(0 0 8px rgba(102, 126, 234, 0.6));
 }
 
+/* Focused author styling - enlarged and emphasized */
+.node.author.focused-author circle {
+    stroke-width: 3px;
+    filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.3));
+}
+
+.node.author.focused-author .node-label {
+    font-weight: 700;
+    font-size: 12px;
+    fill: #000;
+}
+
 .node.dimmed {
     opacity: 0.2;
 }

@@ -30,6 +30,7 @@ class GraphVisualization {
 
         // Selected node
         this.selectedNode = null;
+        this.focusedAuthor = null; // Track author selected via filter/search
 
         // Initialize
         this.initializeFilters();
@@ -99,11 +100,13 @@ class GraphVisualization {
 
         d3.select('#filter-author').on('change', (e) => {
             this.filters.author = e.target.value;
+            this.focusedAuthor = e.target.value || null;
             this.updateGraph();
         });
 
         d3.select('#filter-first-author').on('change', (e) => {
             this.filters.firstAuthor = e.target.value;
+            this.focusedAuthor = e.target.value || null;
             this.updateGraph();
         });
 
@@ -176,6 +179,7 @@ class GraphVisualization {
 
         this.searchResults = [];
         this.selectedSuggestionIndex = -1;
+        this.focusedAuthor = null;
 
         this.updateGraph();
     }
@@ -363,7 +367,16 @@ class GraphVisualization {
 
         const nodesEnter = nodes.enter()
             .append('g')
-            .attr('class', d => `node ${d.type} ${this.isFirstAuthorInVisiblePapers(d) ? 'first-author' : ''}`)
+            .attr('class', d => {
+                let classes = `node ${d.type}`;
+                if (this.isFirstAuthorInVisiblePapers(d)) {
+                    classes += ' first-author';
+                }
+                if (d.type === 'author' && this.focusedAuthor && d.label === this.focusedAuthor) {
+                    classes += ' focused-author';
+                }
+                return classes;
+            })
             .call(this.drag());
 
         // Add shapes to new nodes - rectangles for titles, circles for others
@@ -450,7 +463,37 @@ class GraphVisualization {
         const allNodes = nodesEnter.merge(nodes);
 
         // Update node classes for existing nodes
-        allNodes.attr('class', d => `node ${d.type} ${this.isFirstAuthorInVisiblePapers(d) ? 'first-author' : ''}`);
+        allNodes.attr('class', d => {
+            let classes = `node ${d.type}`;
+            if (this.isFirstAuthorInVisiblePapers(d)) {
+                classes += ' first-author';
+            }
+            // Add focused class if this author is selected via filter/search/click
+            if (d.type === 'author' && this.focusedAuthor && d.label === this.focusedAuthor) {
+                classes += ' focused-author';
+            }
+            return classes;
+        });
+
+        // Update circle radius for focused authors
+        allNodes.select('circle').attr('r', d => {
+            if (d.type === 'author' && this.focusedAuthor && d.label === this.focusedAuthor) {
+                return 18; // Enlarged radius for focused author
+            }
+            if (d.type === 'journal') return 15;
+            if (d.type === 'author') return 12;
+            return 12; // Default
+        });
+
+        // Update label position for focused authors (text needs to be below larger circle)
+        allNodes.select('text.node-label').attr('dy', d => {
+            if (d.type === 'author' && this.focusedAuthor && d.label === this.focusedAuthor) {
+                return 29; // Lower position for larger circle with extra spacing
+            }
+            if (d.type === 'journal') return 23;
+            if (d.type === 'author') return 20;
+            return 20; // Default
+        });
 
         // Update node interactions
         allNodes
@@ -520,10 +563,20 @@ class GraphVisualization {
         if (this.selectedNode === node) {
             this.selectedNode = null;
             this.clearHighlight();
+            // Clear focused author if clicking away from an author
+            if (node.type === 'author') {
+                this.focusedAuthor = null;
+                this.updateGraph();
+            }
         } else {
             this.selectedNode = node;
             this.highlightNode(node);
             this.showNodeInfo(node);
+            // Set focused author if clicking on an author
+            if (node.type === 'author') {
+                this.focusedAuthor = node.label;
+                this.updateGraph();
+            }
         }
     }
 
@@ -813,12 +866,14 @@ class GraphVisualization {
             // Set search query to filter by this title
             this.filters.searchQuery = result.data.Title;
             searchInput.property('value', result.data.Title);
+            this.focusedAuthor = null;
         } else if (result.type === 'author') {
             // Set author filter
             this.filters.author = result.data;
             d3.select('#filter-author').property('value', result.data);
             this.filters.searchQuery = '';
             searchInput.property('value', '');
+            this.focusedAuthor = result.data;
         }
 
         suggestions.classed('visible', false);
