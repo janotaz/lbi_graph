@@ -385,6 +385,16 @@ body {
     fill: #FF6B6B;
 }
 
+/* When highlighting is active, override first-author styling for non-context authors */
+.nodes.highlighting-active .node.author.first-author:not(.context-first-author) circle {
+    fill: #50C878;
+}
+
+/* Apply first-author color only to contextually relevant first authors during highlighting */
+.nodes.highlighting-active .node.author.context-first-author circle {
+    fill: #FF6B6B;
+}
+
 .node.journal circle {
     fill: #FFB347;
 }

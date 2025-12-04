@@ -13,8 +13,8 @@ An interactive graph visualization application for exploring research publicatio
 ### Node Types
 The graph displays four types of nodes, each with distinct colors:
 - 🔵 **Titles** (Blue): Research paper titles
-- 🟢 **Authors** (Green): Individual authors from publications
-- 🔴 **First Authors** (Red): Authors who are first authors (highlighted with thicker border)
+- 🟢 **Co-Authors** (Green): Individual authors from publications
+- 🔴 **Primary Authors** (Red): Authors who are primary/first authors on papers
 - 🟠 **Journals** (Orange): Journals and books where papers are published
 
 ### Filtering & Display Options
@@ -22,15 +22,16 @@ The graph displays four types of nodes, each with distinct colors:
 #### Display Checkboxes (Left Panel)
 Control which node types are visible:
 - ☑️ **Titles**: Show/hide paper nodes
-- ☑️ **Authors**: Show/hide regular author nodes
-- ☑️ **First Authors**: Show/hide first author highlighting
+- ☑️ **Co-Authors**: Show/hide co-author nodes
+- ☑️ **Primary Authors**: Show/hide primary author highlighting
 - ☑️ **Journals**: Show/hide journal nodes
 
 #### Data Filters (Left Panel)
 Filter the graph by specific criteria:
 - **Publication Year**: Show only papers from a specific year
 - **Journal/Book**: Show only papers from a specific journal
-- **First Author**: Show only papers by a specific first author
+- **Primary Author**: Show only papers by a specific primary author
+- **Co-Author**: Show only papers by a specific co-author
 
 Multiple filters can be active simultaneously, progressively narrowing down the displayed data.
 
@@ -47,8 +48,8 @@ Multiple filters can be active simultaneously, progressively narrowing down the 
 
 #### Information Display
 When a node is clicked, the info box shows:
-- **For Papers**: Title, authors, first author, journal, year, PMID, DOI
-- **For Authors**: Name, number of publications, list of papers
+- **For Papers**: Title, co-authors, primary author, journal, year, PMID, DOI
+- **For Authors**: Name, type (Primary Author or Co-Author), number of publications, list of papers
 - **For Journals**: Name, number of publications, list of papers
 
 ### Mobile Support

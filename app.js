@@ -51,13 +51,13 @@ class GraphVisualization {
             journalSelect.append('option').attr('value', journal).text(journal);
         });
 
-        // Populate author dropdown (all authors)
+        // Populate co-author dropdown (all co-authors)
         const allAuthorSelect = d3.select('#filter-author');
         filterOptions.allAuthors.forEach(author => {
             allAuthorSelect.append('option').attr('value', author).text(author);
         });
 
-        // Populate first author dropdown
+        // Populate primary author dropdown
         const authorSelect = d3.select('#filter-first-author');
         filterOptions.firstAuthors.forEach(author => {
             authorSelect.append('option').attr('value', author).text(author);
@@ -196,7 +196,7 @@ class GraphVisualization {
         // Start with all papers
         let papers = rawData;
 
-        // Apply data filters (year, journal, first author)
+        // Apply data filters (year, journal, primary author, co-author)
         if (this.filters.year) {
             papers = papers.filter(p => p.PublicationYear === this.filters.year);
         }
@@ -237,12 +237,12 @@ class GraphVisualization {
 
             // For authors, check if they should be shown based on their role in visible papers
             if (node.type === 'author') {
-                // Determine if this author is a first author on any papers in the current filter
+                // Determine if this author is a primary author on any papers in the current filter
                 const isFirstAuthorInContext = node.firstAuthorPapers &&
                     node.firstAuthorPapers.some(pmid => filteredPMIDs.has(pmid));
 
-                // Show if they're a first author and showFirstAuthors is true
-                // OR if they're a regular author and showAuthors is true
+                // Show if they're a primary author and showFirstAuthors is true
+                // OR if they're a co-author and showAuthors is true
                 if (isFirstAuthorInContext && !this.filters.showFirstAuthors) return false;
                 if (!isFirstAuthorInContext && !this.filters.showAuthors) return false;
             }
@@ -335,8 +335,11 @@ class GraphVisualization {
         // Filter data
         this.filterData();
 
-        // Clear selection
+        // Clear selection and highlighting
         this.selectedNode = null;
+        if (this.nodeGroup) {
+            this.nodeGroup.classed('highlighting-active', false);
+        }
 
         // Update links
         const links = this.linkGroup
@@ -468,6 +471,7 @@ class GraphVisualization {
         // Get connected nodes and links
         const connectedNodeIds = new Set([node.id]);
         const connectedLinkIds = new Set();
+        const firstAuthorIds = new Set(); // Track first authors of THIS specific paper
 
         this.filteredLinks.forEach(link => {
             const sourceId = typeof link.source === 'object' ? link.source.id : link.source;
@@ -476,16 +480,35 @@ class GraphVisualization {
             if (sourceId === node.id) {
                 connectedNodeIds.add(targetId);
                 connectedLinkIds.add(`${sourceId}-${targetId}`);
+                // If this is a paper node and the link indicates first authorship
+                if (node.type === 'title' && link.isFirstAuthor) {
+                    firstAuthorIds.add(targetId);
+                }
             } else if (targetId === node.id) {
                 connectedNodeIds.add(sourceId);
                 connectedLinkIds.add(`${sourceId}-${targetId}`);
+                // If this is a paper node and the link indicates first authorship
+                if (node.type === 'title' && link.isFirstAuthor) {
+                    firstAuthorIds.add(sourceId);
+                }
             }
         });
 
-        // Highlight/dim nodes
+        // Add highlighting-active class to the node group
+        this.nodeGroup.classed('highlighting-active', true);
+
+        // Highlight/dim nodes and override first-author highlighting
         this.nodeGroup.selectAll('g.node')
             .classed('highlighted', d => d.id === node.id)
-            .classed('dimmed', d => !connectedNodeIds.has(d.id));
+            .classed('dimmed', d => !connectedNodeIds.has(d.id))
+            .classed('context-first-author', d => {
+                // Only apply first-author styling to the actual first author of the selected paper
+                if (node.type === 'title') {
+                    return firstAuthorIds.has(d.id);
+                }
+                // For non-paper selections, use the default first-author detection
+                return connectedNodeIds.has(d.id) && this.isFirstAuthorInVisiblePapers(d);
+            });
 
         // Highlight/dim links
         this.linkGroup.selectAll('line')
@@ -502,9 +525,13 @@ class GraphVisualization {
     }
 
     clearHighlight() {
+        // Remove highlighting-active class from the node group
+        this.nodeGroup.classed('highlighting-active', false);
+
         this.nodeGroup.selectAll('g.node')
             .classed('highlighted', false)
-            .classed('dimmed', false);
+            .classed('dimmed', false)
+            .classed('context-first-author', false);
 
         this.linkGroup.selectAll('line')
             .classed('highlighted', false)
@@ -521,8 +548,8 @@ class GraphVisualization {
             html = '<div class="info-table">';
             html += `<div class="info-row"><div class="info-label">Type:</div><div class="info-value">Publication</div></div>`;
             html += `<div class="info-row"><div class="info-label">Title:</div><div class="info-value">${data.Title}</div></div>`;
-            html += `<div class="info-row"><div class="info-label">Authors:</div><div class="info-value">${data.Authors}</div></div>`;
-            html += `<div class="info-row"><div class="info-label">First Author:</div><div class="info-value">${data.FirstAuthor}</div></div>`;
+            html += `<div class="info-row"><div class="info-label">Co-Authors:</div><div class="info-value">${data.Authors}</div></div>`;
+            html += `<div class="info-row"><div class="info-label">Primary Author:</div><div class="info-value">${data.FirstAuthor}</div></div>`;
             html += `<div class="info-row"><div class="info-label">Journal:</div><div class="info-value">${data.Journal}</div></div>`;
             html += `<div class="info-row"><div class="info-label">Year:</div><div class="info-value">${data.PublicationYear}</div></div>`;
             html += `<div class="info-row"><div class="info-label">PMID:</div><div class="info-value">${data.PMID}</div></div>`;
@@ -533,8 +560,9 @@ class GraphVisualization {
         } else if (node.type === 'author') {
             // Get all papers by this author
             const papers = this.getConnectedPapers(node);
+            const isPrimaryAuthor = this.isFirstAuthorInVisiblePapers(node);
             html = '<div class="info-table">';
-            html += `<div class="info-row"><div class="info-label">Type:</div><div class="info-value">Author${node.isFirstAuthor ? ' (First Author)' : ''}</div></div>`;
+            html += `<div class="info-row"><div class="info-label">Type:</div><div class="info-value">${isPrimaryAuthor ? 'Primary Author' : 'Co-Author'}</div></div>`;
             html += `<div class="info-row"><div class="info-label">Name:</div><div class="info-value">${node.label}</div></div>`;
             html += `<div class="info-row"><div class="info-label">Publications:</div><div class="info-value">${papers.length}</div></div>`;
             if (papers.length > 0) {
