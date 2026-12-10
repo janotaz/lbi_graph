@@ -1399,7 +1399,46 @@ function processData(data) {
     });
   });
 
+  // Research sub-area nodes (A1-A4, B1-B4) from taxonomy.js / paper_topics.js
+  data.forEach(paper => {
+    const mapping = paperTopics[paper.PMID];
+    if (!mapping) return;
+    mapping.topics.forEach(code => {
+      const subArea = subAreaByCode.get(code);
+      if (!subArea) return;
+      const topicNode = addNode(
+        `topic-${code}`,
+        `${code} ${subArea.name}`,
+        'topic',
+        { code, name: subArea.name, area: subArea.area, children: subArea.children }
+      );
+      links.push({
+        source: nodeMap.get(`paper-${paper.PMID}`).id,
+        target: topicNode.id,
+        type: 'paper-topic',
+        lowConfidence: mapping.confidence === 'low'
+      });
+    });
+  });
+
   return { nodes, links };
+}
+
+// Flatten taxonomy.js into code -> { name, area, children }
+const subAreaByCode = new Map();
+taxonomy.areas.forEach(area => {
+  area.children.forEach(sub => {
+    subAreaByCode.set(sub.code, {
+      name: sub.name,
+      area: { code: area.code, name: area.name },
+      children: sub.children || []
+    });
+  });
+});
+
+// Research-area codes assigned to a paper (empty if unassigned)
+function getPaperTopics(pmid) {
+  return paperTopics[pmid]?.topics || [];
 }
 
 // Extract unique values for filters
@@ -1416,7 +1455,9 @@ function extractFilterOptions(data) {
   });
   const allAuthors = [...allAuthorsSet].sort();
 
-  return { years, journals, firstAuthors, allAuthors };
+  const topics = [...subAreaByCode.entries()].map(([code, sub]) => ({ code, name: sub.name }));
+
+  return { years, journals, firstAuthors, allAuthors, topics };
 }
 
 // Export processed data

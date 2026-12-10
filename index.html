@@ -48,6 +48,11 @@
                         <span class="checkbox-text">Journals</span>
                         <span class="color-indicator journal-color"></span>
                     </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="show-topics" checked>
+                        <span class="checkbox-text">Research Areas</span>
+                        <span class="color-indicator topic-color"></span>
+                    </label>
                 </div>
             </section>
 
@@ -66,6 +71,14 @@
                     <label for="filter-journal">Journal/Book:</label>
                     <select id="filter-journal">
                         <option value="">All Journals</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-topic">Research Area:</label>
+                    <select id="filter-topic">
+                        <option value="">All Research Areas</option>
+                        <option value="__none__">Unassigned</option>
                     </select>
                 </div>
 
@@ -104,6 +117,8 @@
 
     <!-- Scripts -->
     <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="taxonomy.js"></script>
+    <script src="paper_topics.js"></script>
     <script src="data.js"></script>
     <script src="app.js"></script>
 </body>
