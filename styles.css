@@ -215,6 +215,10 @@ body {
     background: #FFB347;
 }
 
+.topic-color {
+    background: linear-gradient(135deg, #8E44AD 50%, #2C3E50 50%);
+}
+
 /* Filter Group */
 .filter-group {
     margin-bottom: 15px;
@@ -402,6 +406,52 @@ body {
 
 .node.journal circle {
     fill: #FFB347;
+}
+
+/* Research areas: hexagons, A) Intensive Care vs B) Tissue Regeneration */
+.node.topic path {
+    stroke: white;
+    stroke-width: 2px;
+    transition: all 0.2s;
+}
+
+.node.topic.area-A path {
+    fill: #8E44AD;
+}
+
+.node.topic.area-B path {
+    fill: #2C3E50;
+}
+
+.node.topic .topic-code {
+    font-size: 11px;
+    font-weight: 700;
+    fill: white;
+    pointer-events: none;
+    user-select: none;
+}
+
+.node.topic .node-label {
+    font-weight: 600;
+}
+
+.node.highlighted path {
+    stroke: #667eea;
+    stroke-width: 4px;
+    filter: drop-shadow(0 0 8px rgba(102, 126, 234, 0.6));
+}
+
+.link.topic-link {
+    stroke-dasharray: 4 3;
+}
+
+.link.topic-link.low-confidence {
+    stroke-dasharray: 1 4;
+}
+
+.draft-note {
+    color: #888;
+    font-style: italic;
 }
 
 .node.highlighted circle,

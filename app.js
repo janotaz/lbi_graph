@@ -17,8 +17,10 @@ class GraphVisualization {
             showAuthors: true,
             showFirstAuthors: true,
             showJournals: true,
+            showTopics: true,
             year: '',
             journal: '',
+            topic: '',
             author: '',
             firstAuthor: '',
             searchQuery: ''
@@ -50,6 +52,12 @@ class GraphVisualization {
         const journalSelect = d3.select('#filter-journal');
         filterOptions.journals.forEach(journal => {
             journalSelect.append('option').attr('value', journal).text(journal);
+        });
+
+        // Populate research area dropdown
+        const topicSelect = d3.select('#filter-topic');
+        filterOptions.topics.forEach(topic => {
+            topicSelect.append('option').attr('value', topic.code).text(`${topic.code} ${topic.name}`);
         });
 
         // Populate co-author dropdown (all co-authors)
@@ -87,6 +95,11 @@ class GraphVisualization {
             this.updateGraph();
         });
 
+        d3.select('#show-topics').on('change', (e) => {
+            this.filters.showTopics = e.target.checked;
+            this.updateGraph();
+        });
+
         // Dropdown listeners
         d3.select('#filter-year').on('change', (e) => {
             this.filters.year = e.target.value;
@@ -95,6 +108,11 @@ class GraphVisualization {
 
         d3.select('#filter-journal').on('change', (e) => {
             this.filters.journal = e.target.value;
+            this.updateGraph();
+        });
+
+        d3.select('#filter-topic').on('change', (e) => {
+            this.filters.topic = e.target.value;
             this.updateGraph();
         });
 
@@ -159,8 +177,10 @@ class GraphVisualization {
             showAuthors: true,
             showFirstAuthors: true,
             showJournals: true,
+            showTopics: true,
             year: '',
             journal: '',
+            topic: '',
             author: '',
             firstAuthor: '',
             searchQuery: ''
@@ -170,7 +190,9 @@ class GraphVisualization {
         d3.select('#show-authors').property('checked', true);
         d3.select('#show-first-authors').property('checked', true);
         d3.select('#show-journals').property('checked', true);
+        d3.select('#show-topics').property('checked', true);
         d3.select('#filter-year').property('value', '');
+        d3.select('#filter-topic').property('value', '');
         d3.select('#filter-journal').property('value', '');
         d3.select('#filter-author').property('value', '');
         d3.select('#filter-first-author').property('value', '');
@@ -209,6 +231,15 @@ class GraphVisualization {
             papers = papers.filter(p => p.Journal === this.filters.journal);
         }
 
+        if (this.filters.topic) {
+            papers = papers.filter(p => {
+                const topics = getPaperTopics(p.PMID);
+                return this.filters.topic === '__none__'
+                    ? topics.length === 0
+                    : topics.includes(this.filters.topic);
+            });
+        }
+
         if (this.filters.author) {
             papers = papers.filter(p => {
                 const authors = p.Authors?.split(',').map(a => a.trim().replace(/\.$/, '')) || [];
@@ -238,6 +269,7 @@ class GraphVisualization {
             // Check node type visibility
             if (node.type === 'title' && !this.filters.showTitles) return false;
             if (node.type === 'journal' && !this.filters.showJournals) return false;
+            if (node.type === 'topic' && !this.filters.showTopics) return false;
 
             // For authors, check if they should be shown based on their role in visible papers
             if (node.type === 'author') {
@@ -304,6 +336,7 @@ class GraphVisualization {
         this.simulation = d3.forceSimulation()
             .force('link', d3.forceLink().id(d => d.id).distance(d => {
                 // Shorter distance for first author links
+                if (d.type === 'paper-topic') return 140;
                 return d.isFirstAuthor ? 50 : 80;
             }))
             .force('charge', d3.forceManyBody().strength(-600))
@@ -312,6 +345,7 @@ class GraphVisualization {
                 // Different sizes for different node types (rectangles are 200x40)
                 if (d.type === 'title') return 110;
                 if (d.type === 'journal') return 20;
+                if (d.type === 'topic') return 30;
                 return 15;
             }).strength(1));
 
@@ -354,7 +388,13 @@ class GraphVisualization {
 
         const linksEnter = links.enter()
             .append('line')
-            .attr('class', d => `link ${d.isFirstAuthor ? 'first-author-link' : ''}`);
+            .attr('class', d => {
+                let classes = `link ${d.isFirstAuthor ? 'first-author-link' : ''}`;
+                if (d.type === 'paper-topic') {
+                    classes += ` topic-link${d.lowConfidence ? ' low-confidence' : ''}`;
+                }
+                return classes;
+            });
 
         const allLinks = linksEnter.merge(links);
 
@@ -369,6 +409,7 @@ class GraphVisualization {
             .append('g')
             .attr('class', d => {
                 let classes = `node ${d.type}`;
+                if (d.type === 'topic') classes += ` area-${d.area.code}`;
                 if (this.isFirstAuthorInVisiblePapers(d)) {
                     classes += ' first-author';
                 }
@@ -391,6 +432,20 @@ class GraphVisualization {
                     .attr('y', -20)
                     .attr('rx', 5)
                     .attr('ry', 5);
+            } else if (d.type === 'topic') {
+                // Hexagon for research areas, coloured by area (A/B) via CSS
+                const r = 22;
+                const points = d3.range(6).map(i => {
+                    const angle = Math.PI / 3 * i;
+                    return [r * Math.cos(angle), r * Math.sin(angle)];
+                });
+                node.classed(`area-${d.area.code}`, true);
+                node.append('path').attr('d', `M${points.join('L')}Z`);
+                node.append('text')
+                    .attr('class', 'topic-code')
+                    .attr('text-anchor', 'middle')
+                    .attr('dy', 4)
+                    .text(d.code);
             } else {
                 // Add circle for other nodes
                 node.append('circle')
@@ -456,7 +511,7 @@ class GraphVisualization {
                     .attr('class', 'node-label')
                     .attr('dy', d.type === 'journal' ? 23 : 20)
                     .attr('text-anchor', 'middle')
-                    .text(d.label);
+                    .text(d.type === 'topic' ? d.name : d.label);
             }
         });
 
@@ -465,6 +520,7 @@ class GraphVisualization {
         // Update node classes for existing nodes
         allNodes.attr('class', d => {
             let classes = `node ${d.type}`;
+            if (d.type === 'topic') classes += ` area-${d.area.code}`;
             if (this.isFirstAuthorInVisiblePapers(d)) {
                 classes += ' first-author';
             }
@@ -491,6 +547,7 @@ class GraphVisualization {
                 return 29; // Lower position for larger circle with extra spacing
             }
             if (d.type === 'journal') return 23;
+            if (d.type === 'topic') return 36;
             if (d.type === 'author') return 20;
             return 20; // Default
         });
@@ -669,6 +726,13 @@ class GraphVisualization {
             if (data.DOI) {
                 html += `<div class="info-row"><div class="info-label">DOI:</div><div class="info-value">${data.DOI}</div></div>`;
             }
+            const mapping = paperTopics[data.PMID];
+            const topicCodes = getPaperTopics(data.PMID);
+            const topicText = topicCodes.length
+                ? topicCodes.map(c => `${c} ${subAreaByCode.get(c)?.name || ''}`).join('<br>')
+                    + (mapping.confidence === 'low' ? ' <span class="draft-note">(uncertain)</span>' : '')
+                : '<span class="draft-note">Unassigned</span>';
+            html += `<div class="info-row"><div class="info-label">Research Area:</div><div class="info-value">${topicText}</div></div>`;
             html += '</div>';
         } else if (node.type === 'author') {
             // Get all papers by this author
@@ -685,6 +749,29 @@ class GraphVisualization {
                 });
                 html += '</ul></div></div>';
             }
+            html += '</div>';
+        } else if (node.type === 'topic') {
+            const papers = this.getConnectedPapers(node);
+            html = '<div class="info-table">';
+            html += `<div class="info-row"><div class="info-label">Type:</div><div class="info-value">Research Area</div></div>`;
+            html += `<div class="info-row"><div class="info-label">Name:</div><div class="info-value">${node.code} ${node.name}</div></div>`;
+            html += `<div class="info-row"><div class="info-label">Area:</div><div class="info-value">${node.area.code}) ${node.area.name}</div></div>`;
+            if (node.children.length > 0) {
+                html += `<div class="info-row"><div class="info-label">Topics:</div><div class="info-value"><ul class="info-list">`;
+                node.children.forEach(child => {
+                    html += `<li>${child.code} ${child.name}</li>`;
+                });
+                html += '</ul></div></div>';
+            }
+            html += `<div class="info-row"><div class="info-label">Publications:</div><div class="info-value">${papers.length}</div></div>`;
+            if (papers.length > 0) {
+                html += `<div class="info-row"><div class="info-label">Papers:</div><div class="info-value"><ul class="info-list">`;
+                papers.forEach(paper => {
+                    html += `<li>${paper.label}</li>`;
+                });
+                html += '</ul></div></div>';
+            }
+            html += `<div class="info-row"><div class="info-label">Source:</div><div class="info-value"><span class="draft-note">LBI research program mindmap (about 2012); paper assignment is a draft</span></div></div>`;
             html += '</div>';
         } else if (node.type === 'journal') {
             // Get all papers in this journal
